@@ -40,7 +40,7 @@ export default function RootLayout({
             routerConfig={extractRouterConfig(ourFileRouter)}
           />
           <body>
-            <div className="grid h-screen grid-rows-[auto,1fr]">
+            <div>
               <TopNav />
               <main>{children}</main>
               {modal}
