@@ -9,7 +9,10 @@ import { useAuth, useUser } from "@clerk/nextjs";
 
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
+    const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    if (!posthogKey) return;
+
+    posthog.init(posthogKey, {
       api_host: "/ph",
       ui_host: "https://us.posthog.com",
     });

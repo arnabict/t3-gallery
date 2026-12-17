@@ -1,6 +1,6 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
-import { UploadThingError } from "uploadthing/server";
+import { UploadThingError, UTApi } from "uploadthing/server";
 import { db } from "~/server/db";
 import { images } from "~/server/db/schema";
 import { ratelimit } from "~/server/ratelimit";
@@ -65,23 +65,20 @@ export const ourFileRouter = {
     .onUploadComplete(async ({ metadata, file }) => {
       // This code RUNS ON YOUR SERVER after upload
       try {
-        console.log("Upload complete for userId:", metadata.userId);
-
         await db.insert(images).values({
           name: file.name,
           url: file.url,
           userId: metadata.userId,
         });
-
-        console.log("file url", file.url);
-
-        // !!! Whatever is returned here is sent to the clientside `onClientUploadComplete` callback
         return { uploadedBy: metadata.userId };
       } catch (error) {
         console.error("Error saving image to database:", error);
-        // Don't throw here - the file is already uploaded, we just log the error
-        // The upload was successful even if DB insert failed
-        return { uploadedBy: metadata.userId };
+        try {
+          await new UTApi().deleteFiles(file.key);
+        } catch (cleanupError) {
+          console.error("Error cleaning up uploaded file:", cleanupError);
+        }
+        throw error;
       }
     }),
 } satisfies FileRouter;

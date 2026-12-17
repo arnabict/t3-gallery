@@ -23,16 +23,19 @@ async function Images() {
   const images = await getMyImages();
 
   return (
-    <div className="felx-wrap flex justify-center gap-4 p-4">
+    <div className="flex flex-wrap justify-center gap-4 p-4">
       {images.map((image) => (
         <div key={image.id} className="flex h-48 w-48 flex-col">
-          <Link href={`/img/${image.id}`}>
+          <Link
+            href={`/img/${image.id}`}
+            className="relative h-40 w-48"
+            aria-label={`View ${image.name}`}
+          >
             <Image
               src={image.url}
               style={{ objectFit: "contain" }}
-              width={192}
-              height={192}
               fill
+              sizes="192px"
               alt={image.name}
             />
           </Link>

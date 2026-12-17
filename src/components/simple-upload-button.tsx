@@ -15,10 +15,8 @@ const useUploadThingInputProps = (...args: Input) => {
     if (!e.target.files) return;
 
     const selectedFiles = Array.from(e.target.files);
-    const result = await $ut.startUpload(selectedFiles);
-
-    console.log("uploaded files", result);
-    // TODO: persist result in state maybe?
+    await $ut.startUpload(selectedFiles);
+    e.target.value = "";
   };
 
   return {
@@ -87,6 +85,7 @@ export function SimpleUploadButton() {
     },
     onUploadError(error) {
       posthog.capture("upload_error", { error });
+      toast.dismiss("upload-begin");
       toast.error("Upload failed!");
     },
     onClientUploadComplete() {

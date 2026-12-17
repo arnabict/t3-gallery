@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { images } from "./db/schema";
 import analyticsServerClient from "./analytics";
+import { UTApi } from "uploadthing/server";
 
 export async function getMyImages() {
   const user = await auth();
@@ -37,11 +38,23 @@ export async function getImage(id: number) {
 export async function deleteImage(id: number) {
   const user = await auth();
 
-  if (!user.userId) throw new Error("Unauthorized!");
+  if (!user.userId) throw new Error("Unauthorized");
 
-  await db
+  const [deletedImage] = await db
     .delete(images)
-    .where(and(eq(images.id, id), eq(images.userId, user.userId)));
+    .where(and(eq(images.id, id), eq(images.userId, user.userId)))
+    .returning({ id: images.id, url: images.url });
+
+  if (!deletedImage) throw new Error("Image not found or unauthorized");
+
+  try {
+    const fileKey = new URL(deletedImage.url).pathname.split("/").filter(Boolean).pop();
+    if (fileKey) {
+      await new UTApi().deleteFiles(fileKey);
+    }
+  } catch (error) {
+    console.error("Could not delete uploaded file:", error);
+  }
 
   analyticsServerClient.capture({
     distinctId: user.userId,
